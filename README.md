@@ -89,6 +89,15 @@ once so the "Last saved by" banner can attribute changes.
   item Done, or *Archive all past roll-off*) can be undone from the message bar or the
   Needs attention dialog until the next change. It restores only the fields that action
   changed, and skips any record edited again since.
+- **Period review** (Reports) — for performance reviews and quarterly reports. Pick a
+  manager or the whole team and a period (a quarter, a year, the last 12 months, or
+  custom dates): average and peak load, days in each heat band with a chart, projects
+  led / contributed to / closed out, work items carried, completed, handed on, and
+  open at the end, median days to close — each beside the previous period (a period
+  still running is compared with the same number of days of the one before). The team
+  view adds a per-manager table; click a name for that manager's review. **Copy
+  summary**, **Download CSV**, and **Print** (prints the review alone). Built from
+  dates the data already holds, so older data reports as far back as its dates allow.
 - **Reports** — work-item volume over all time or by year / quarter / month / week,
   segmented by type. The chart shows the 20 most recent periods; **Download CSV**
   saves every period at the chosen grouping (Period, Total, one column per type,
@@ -209,7 +218,7 @@ npm test           # runs every spec in tests/
   evening) and Auckland (early morning), where the local and UTC dates differ.
 - One spec per roadmap feature: `capacity`, `undo`, `report-csv`, `timeline`,
   `changelog`, `owner-history`, `trend`, and `dark-mode` (`tests/<name>.spec.js`),
-  plus one per fixed issue: `multi-manager` (#12) and `backdate` (#13).
+  plus one per fixed issue: `multi-manager` (#12), `backdate` (#13), and `review` (#15).
 - Chromium comes from the environment's Playwright install; the pinned
   `@playwright/test` version must match it, or run `npx playwright install chromium`.
 
@@ -221,6 +230,7 @@ are not shipped with it.
 See **[docs/roadmap.md](docs/roadmap.md)** for the ranked list of post-MVP ideas and
 what each costs against the "one file, no network" constraints. Built so far (0.8.0 –
 0.15.0): the test harness, capacity per manager, undo, report CSV, the timeline, the
-change log, reassignment history, the workload trend, and dark mode. Still open:
+change log, reassignment history, the workload trend, and dark mode; in 0.17.0, the
+period review for performance reviews and quarterly reports. Still open:
 recurring work items, honouring assignment dates in scoring, soft-locking, and a
 multi-team rollup.

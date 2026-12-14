@@ -1,6 +1,6 @@
 # Heimdall — Roadmap
 
-_Last updated: 2026-10-29 · app version 0.16.0_
+_Last updated: 2026-12-14 · app version 0.17.0_
 
 Post-MVP ideas, ranked by how much they improve the one question Heimdall exists to
 answer — **who is carrying too much, and who has room** — against what they cost in a
@@ -191,6 +191,18 @@ All colors already live in CSS custom properties on `:root`, so this is a
 `prefers-color-scheme` block plus a check of every hard-coded value — the type pill
 colors and heat backgrounds in particular. Low risk, moderate tedium, purely cosmetic:
 listed last on purpose, since it is often the first thing suggested.
+
+### 14. Period review for performance reviews and quarterly reports — *built in 0.17.0*
+**Built (issue #15):** Reports → *Period review*. The volume chart answered "how many
+items were opened", which is no use in a review. The review answers "what did this
+person carry and get done this quarter, and how heavy was it": average / peak load and
+days per band from the score history (estimated from recorded dates before snapshots
+began), projects by role with close-outs, work items carried / completed / handed on /
+open at the end, median days to close, each against the previous period. A team view
+lists every manager side by side. Copy, CSV, and print-only-the-review are there so it
+goes straight into a review document. Nothing new is stored. Ranking managers against
+each other was left out on purpose: the team table is sortable by eye, and a league
+table invites reading load as performance.
 
 ## Deliberately not doing
 

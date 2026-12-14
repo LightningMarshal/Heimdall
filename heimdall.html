@@ -298,6 +298,32 @@
   .bucket .track { flex: 1 1 auto; background: var(--surface-2); border-radius: 7px; height: 22px; overflow: hidden; display: flex; }
   .bucket .seg { height: 100%; }
   .bucket .n { width: 34px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+  /* Period review (issue #15) */
+  .rev-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .rev-controls { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin: 2px 0 18px; }
+  .rev-controls label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  .rev-controls label[hidden] { display: none; }
+  .rev-controls select, .rev-controls input { font: inherit; padding: 7px 9px; border: 1px solid var(--border-strong); border-radius: 8px;
+                                              background: var(--surface); color: var(--text); }
+  .rev-head { margin-bottom: 14px; }
+  .rev-head .rev-name { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  .rev-head .rev-when { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .review .summary { margin-bottom: 14px; }
+  .review .stat .p { color: var(--faint); font-size: 12px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .review .stat .v small { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+  .review h4 { margin: 20px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .review table { box-shadow: none; }
+  .review td, .review th { font-size: 13px; padding: 8px 10px; }
+  .rev-bands .track { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--surface-2); }
+  .rev-bands .seg { height: 100%; }
+  .rev-bands .legend { margin: 6px 0 0; }
+  .rev-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .rev-list li { padding: 6px 0; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: baseline; }
+  .rev-list li:last-child { border-bottom: none; }
+  .rev-list .when { color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; flex: 0 0 auto; }
+  .rev-note { color: var(--faint); font-size: 12px; margin-top: 14px; }
+  .rep-sub { margin-top: 26px; }
+  .rep-sub h3 { margin: 0; font-size: 16px; }
 
   /* Timeline: one 90-day lane per manager */
   .tl-head { display: grid; grid-template-columns: 240px 1fr; gap: 14px; margin-bottom: 4px; }
@@ -455,6 +481,11 @@
     .drawer { position: static; width: auto; max-width: none; height: auto; box-shadow: none; transform: none; }
     /* Print from the drawer prints the 1:1 summary, not the board underneath it. */
     body.drawer-open .wrap { display: none !important; }
+    /* Print on the period review prints the review alone. */
+    body.print-review #view-reports > :not(#reviewPanel), body.print-review .rev-acts,
+    body.print-review .rev-controls { display: none !important; }
+    body.print-review .review { border: none; box-shadow: none; padding: 0; }
+    .rev-bands .seg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { background: #fff; }
   }
 
@@ -599,8 +630,28 @@
 
   <!-- REPORTS -->
   <section class="view" id="view-reports" hidden>
-    <div class="view-head">
-      <h2>Reports</h2>
+    <div class="view-head"><h2>Reports</h2></div>
+
+    <div class="panel review" id="reviewPanel">
+      <h3 class="sec">Period review</h3>
+      <p class="hint">For performance reviews and quarterly reports: what one manager — or the whole team — carried and
+        got done over a period, how heavy the load was, and how that compares with the period before.</p>
+      <div class="rev-controls">
+        <label>Who<select id="revWho"></select></label>
+        <label>Period<select id="revPeriod"></select></label>
+        <label id="revFromWrap" hidden>From<input type="date" id="revFrom"></label>
+        <label id="revToWrap" hidden>To<input type="date" id="revTo"></label>
+        <div class="rev-acts">
+          <button id="btnReviewCopy" class="mini">Copy summary</button>
+          <button id="btnReviewCsv" class="mini">Download CSV</button>
+          <button id="btnReviewPrint" class="mini">Print</button>
+        </div>
+      </div>
+      <div id="reviewBody"></div>
+    </div>
+
+    <div class="view-head rep-sub">
+      <h3>Work item volume</h3>
       <div class="head-acts">
         <label style="font-size:13px;color:var(--muted);">Group by
           <select id="repGran" style="font:inherit;padding:6px 9px;border:1px solid var(--border-strong);border-radius:8px;margin-left:6px;">
@@ -785,7 +836,16 @@
           “previously …” under the title, the earlier owner's drawer lists it under <em>Handed off</em> for 90 days, and
           Reports → <em>Work items carried per manager</em> counts it for everyone who owned it during a period — so “how
           much did Ada carry last quarter” stays answerable after her work moves on.</li>
-        <li><strong>Reports:</strong> counts work items by the period they were opened in (all time, year, quarter,
+        <li><strong>Period review:</strong> the top of Reports. Pick a manager (or <em>Whole team</em>) and a period —
+          a quarter, a year, the last 12 months, or your own dates — for what they carried and got done: average and peak
+          load, days in each heat band with a chart across the period, the projects they led or contributed to and any
+          closed out, work items carried, completed (including ones they helped on), handed on, and still open at the end,
+          and median days to close. Each figure is shown beside the period before — a quarter still running is compared
+          with the same number of days of the last one. <em>Copy summary</em>, <em>Download CSV</em>, and <em>Print</em>
+          take it into a performance review or a quarterly report. It is worked out from dates already in the data
+          (daily snapshots, owner and helper history, assignment and close-out dates); days before snapshots began are
+          estimated from those dates, and the review says how many.</li>
+        <li><strong>Work item volume:</strong> counts work items by the period they were opened in (all time, year, quarter,
           month, or ISO week), split by type. The chart shows the 20 most recent periods. <em>Download CSV</em> saves
           every period at the grouping you've picked — one row per period, oldest first, with Total and a column per
           type (custom “Other” labels count as Other) — ready to paste into a review deck or spreadsheet.</li>
@@ -920,7 +980,7 @@
   "use strict";
 
   // ---- Constants -------------------------------------------------------
-  var APP_VERSION = "0.16.0";
+  var APP_VERSION = "0.17.0";
   var MAX_BACKUPS = 10;
   // Minimum spacing between backups. One per save meant ten quick edits rotated out
   // every older backup, so the ten on disk only ever covered the last few minutes.
@@ -982,6 +1042,8 @@
       fFrom = el("fFrom"), fTo = el("fTo"), fClear = el("fClear"), fProject = el("fProject");
   var tlSort = el("tlSort"), tlBody = el("tlBody");
   var repGran = el("repGran"), reportBody = el("reportBody"), btnReportCsv = el("btnReportCsv");
+  var revWho = el("revWho"), revPeriod = el("revPeriod"), revFrom = el("revFrom"), revTo = el("revTo"),
+      revFromWrap = el("revFromWrap"), revToWrap = el("revToWrap"), reviewBody = el("reviewBody");
   var weightsBody = el("weightsBody"), btnSaveSettings = el("btnSaveSettings"),
       btnResetSettings = el("btnResetSettings"), settingsManagers = el("settingsManagers"),
       syncHint = el("syncHint"), syncControls = el("syncControls"), changeLogEl = el("changeLog");
@@ -1489,10 +1551,8 @@
       if (a.managerId !== id) return;
       var p = findById(d.projects, a.projectId);
       if (!p || p.archived) return;    // an archived project counts nowhere, the past included
-      var from = a.startDate || p.startDate, to = today;
-      if (a.archived) { if (!a.archivedDate) return; to = a.archivedDate; }
-      if (p.status === "complete") { if (!p.completedDate) return; if (p.completedDate < to) to = p.completedDate; }
-      if (!from || from > to) return;
+      var sp = assignmentSpan(a, p); if (!sp || !sp.from || sp.from > sp.to) return;
+      var from = sp.from, to = sp.to;
       var mult = (eff[a.effort] != null) ? eff[a.effort] : 1;
       out.push({ key: "a" + a.id, from: from, to: to,
                  weight: ((a.role === "lead") ? (w.projectLead || 0) : (w.projectContributor || 0)) * mult });
@@ -1509,6 +1569,16 @@
       });
     });
     return out;
+  }
+  // The days a manager was on a project: { from, to } as plain local dates, to being
+  // today while they still are. from is null when neither the assignment nor the project
+  // has a start date; the whole span is null when it ended at a time the data doesn't
+  // hold (archived before 0.15.0 stamped the day, or closed out with no date).
+  function assignmentSpan(a, p) {
+    var to = todayISO();
+    if (a.archived) { if (!a.archivedDate) return null; to = a.archivedDate; }
+    if (p.status === "complete") { if (!p.completedDate) return null; if (p.completedDate < to) to = p.completedDate; }
+    return { from: a.startDate || p.startDate || null, to: to };
   }
   // The summed weight of spans on each day from start to end (inclusive), oldest first.
   function dailyTotals(spans, start, end) {
@@ -1560,20 +1630,30 @@
   // logged with an earlier date shows up there too; null before anything at all.
   // Today is the live score, not the last saved one.
   function trendSeries(m, days) {
-    var h = m.scoreHistory || [], out = [], i = 0, cur = null, t = startOfToday(), cap = capacityOf(m);
-    var first = h.length ? h[0].d : todayISO(), start = isoOf(addDays(t, -(days - 1))), est = null, earliest = null;
+    return loadSeries(m, isoOf(addDays(startOfToday(), -(days - 1))), todayISO());
+  }
+  // The same, for any stretch of days from start to end (inclusive; nothing after today),
+  // one { d, v } per day, oldest first. v is null where there is nothing to go on, and
+  // est is true on days worked out from dates rather than read from a snapshot.
+  function loadSeries(m, start, end) {
+    var today = todayISO(), out = [];
+    if (end > today) end = today;
+    if (start > end) return out;
+    var h = m.scoreHistory || [], i = 0, cur = null, cap = capacityOf(m), t0 = parseISODate(start);
+    var first = h.length ? h[0].d : today, est = null, earliest = null;
     if (start < first) {
       var spans = carriedSpans(data, m.id);
       spans.forEach(function (sp) { if (!earliest || sp.from < earliest) earliest = sp.from; });
-      if (earliest) est = dailyTotals(spans, start, first);
+      if (earliest) est = dailyTotals(spans, start, (first < end) ? first : end);
     }
-    for (var k = days - 1; k >= 1; k--) {
-      var day = isoOf(addDays(t, -k));
+    var n = dayDiff(t0, parseISODate(end)) + 1;
+    for (var k = 0; k < n; k++) {
+      var day = isoOf(addDays(t0, k));
+      if (day === today) { out.push({ d: day, v: managerScore(m.id).load }); break; }
       while (i < h.length && h[i].d <= day) { cur = h[i].s / h[i].c; i++; }
-      if (day < first) out.push({ d: day, v: (est && day >= earliest) ? est[days - 1 - k] / cap : null });
+      if (day < first) out.push({ d: day, v: (est && day >= earliest) ? est[k] / cap : null, est: true });
       else out.push({ d: day, v: cur });
     }
-    out.push({ d: todayISO(), v: managerScore(m.id).load });
     return out;
   }
   // How long the manager has been in the band they are in now: the first day of the
@@ -1904,8 +1984,12 @@
   // Did manager id own or help on work item w at any point between two local dates
   // (inclusive)?
   function ownedDuring(w, id, start, end) {
+    return onDuring((w.ownerHistory || []).concat(w.helpers || []), w, id, start, end);
+  }
+  // The same over one list of { managerId, from, to } entries (owners, or helpers).
+  function onDuring(entries, w, id, start, end) {
     var stop = carriedUntil(w);
-    return (w.ownerHistory || []).concat(w.helpers || []).some(function (e) {
+    return entries.some(function (e) {
       if (e.managerId !== id) return false;
       var from = e.from || w.openedDate || "0000-00-00", to = e.to || stop;
       if (to > stop) to = stop;
@@ -2033,6 +2117,7 @@
     return "" + y;
   }
   function renderReports() {
+    renderReview();
     clear(reportBody);
     var items = (data && data.workItems) || [];
     var byType = { escalation: 0, ditl: 0, oneoff: 0, other: 0 };
@@ -2120,6 +2205,494 @@
     return { map: map, keys: keys };
   }
   var NO_DATE = "(no date)";
+
+  // ---- Period review (issue #15) ---------------------------------------
+  // What a manager — or the whole team — carried and got done over a period, for a
+  // performance review or a quarterly report: load across the period (average, peak,
+  // days in each band), the projects they were on, the work items they carried,
+  // finished, and handed off, and the same figures for the period before. All of it is
+  // worked out from dates the data already records — score history, owner and helper
+  // history, assignment start / archive dates, completion and close-out dates — so
+  // nothing new is stored, and older data reports as far back as its dates allow.
+  var HEAVY_HEAT = { "heat-heavy": 1, "heat-overloaded": 1 };   // "Days Heavy+": the top two band colors
+  var HEAT_VAR = { "heat-light": "var(--h-light)", "heat-balanced": "var(--h-balanced)", "heat-heavy": "var(--h-heavy)",
+                   "heat-overloaded": "var(--h-over)", "heat-na": "var(--h-na)" };
+  function fmtDate(iso) { var d = parseISODate(iso); return d ? d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : (iso || "—"); }
+  function median(arr) {
+    if (!arr.length) return null;
+    var a = arr.slice().sort(function (x, y) { return x - y; }), mid = Math.floor(a.length / 2);
+    return (a.length % 2) ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+  }
+  function slug(t) { return String(t || "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase(); }
+  // The periods offered, newest first: { value, label, start, end, prev: { label, start, end } }.
+  // A period still running is compared with the same number of days of the one before,
+  // so "this quarter so far" is never measured against a whole quarter.
+  function reviewPeriods() {
+    var t = startOfToday(), y = t.getFullYear(), q = Math.floor(t.getMonth() / 3), out = [], k;
+    function quarter(yy, qq) {
+      while (qq < 0) { qq += 4; yy--; }
+      return { label: yy + " Q" + (qq + 1), start: isoOf(new Date(yy, qq * 3, 1)), end: isoOf(new Date(yy, qq * 3 + 3, 0)) };
+    }
+    for (k = 0; k < 4; k++) {
+      var cq = quarter(y, q - k), pq = quarter(y, q - k - 1);
+      out.push({ value: "q" + k, label: cq.label + (k === 0 ? " (this quarter)" : k === 1 ? " (last quarter)" : ""), name: cq.label,
+                 start: cq.start, end: cq.end, prev: pq });
+    }
+    out.push({ value: "y0", label: y + " (this year)", name: "" + y, start: y + "-01-01", end: y + "-12-31",
+               prev: { label: "" + (y - 1), start: (y - 1) + "-01-01", end: (y - 1) + "-12-31" } });
+    out.push({ value: "y1", label: (y - 1) + " (last year)", name: "" + (y - 1), start: (y - 1) + "-01-01", end: (y - 1) + "-12-31",
+               prev: { label: "" + (y - 2), start: (y - 2) + "-01-01", end: (y - 2) + "-12-31" } });
+    out.push(spanPeriod("m12", "Last 12 months", isoOf(addDays(t, -364)), todayISO()));
+    out.push({ value: "custom", label: "Custom dates…" });
+    return out;
+  }
+  // A period of any length, compared with the same number of days just before it.
+  function spanPeriod(value, label, start, end) {
+    var s = parseISODate(start), n = dayDiff(s, parseISODate(end)) + 1;
+    return { value: value, label: label, name: label, start: start, end: end,
+             prev: { label: "the " + n + " days before", start: isoOf(addDays(s, -n)), end: isoOf(addDays(s, -1)) } };
+  }
+  function selectedPeriod() {
+    if (revPeriod.value === "custom") {
+      var a = revFrom.value, b = revTo.value;
+      if (!parseISODate(a) || !parseISODate(b)) return null;
+      if (a > b) { var x = a; a = b; b = x; }
+      return spanPeriod("custom", fmtDate(a) + " – " + fmtDate(b), a, b);
+    }
+    var ps = reviewPeriods();
+    for (var i = 0; i < ps.length; i++) if (ps[i].value === revPeriod.value) return ps[i];
+    return ps[0];
+  }
+  // Clip a period to today, and its comparison to the same number of days.
+  function periodBounds(per) {
+    var today = todayISO(), asOf = (per.end > today) ? today : per.end;
+    var days = (asOf >= per.start) ? dayDiff(parseISODate(per.start), parseISODate(asOf)) + 1 : 0;
+    var pEnd = per.prev.end, partial = asOf < per.end;
+    if (partial) { var cut = isoOf(addDays(parseISODate(per.prev.start), Math.max(days, 1) - 1)); if (cut < pEnd) pEnd = cut; }
+    return { start: per.start, end: per.end, asOf: asOf, days: days, partial: partial,
+             prev: { label: per.prev.label + (partial ? ", first " + days + " day" + (days === 1 ? "" : "s") : ""),
+                     start: per.prev.start, end: pEnd } };
+  }
+  // Average, peak, and days in each band over a loadSeries.
+  function loadStats(series) {
+    var bands = normalizedBands(), bandDays = {}, sum = 0, n = 0, peak = null, heavy = 0, est = 0;
+    bands.forEach(function (b) { bandDays[b.label] = 0; });
+    series.forEach(function (p) {
+      if (p.v == null) return;
+      n++; sum += p.v; if (p.est) est++;
+      if (!peak || p.v > peak.v) peak = p;
+      var b = bandFor(p.v); bandDays[b.label] = (bandDays[b.label] || 0) + 1;
+      if (HEAVY_HEAT[b.heat]) heavy++;
+    });
+    return { known: n, days: series.length, avg: n ? sum / n : null, peak: peak, bandDays: bandDays, heavy: heavy, estimated: est };
+  }
+  // Everything one manager did between start and end (inclusive, clipped to today).
+  function managerPeriod(id, start, end) {
+    var today = todayISO(), asOf = (end > today) ? today : end, m = findById(data.managers, id);
+    var r = { id: id, start: start, asOf: asOf, load: loadStats((m && start <= asOf) ? loadSeries(m, start, asOf) : []),
+              projects: [], led: 0, contributed: 0, closedOut: [], carried: [], opened: 0, completed: [], helpedOnly: 0,
+              handedOff: [], openAtEnd: 0, agedAtEnd: 0, closeDays: [], types: {} };
+    WORK_TYPES.forEach(function (t) { r.types[t] = { carried: 0, completed: 0 }; });
+    if (!m || start > asOf) return r;
+    var byProject = {};
+    data.assignments.forEach(function (a) {
+      if (a.managerId !== id) return;
+      var p = findById(data.projects, a.projectId); if (!p || p.archived) return;
+      var sp = assignmentSpan(a, p); if (!sp) return;
+      if ((sp.from && sp.from > asOf) || sp.to < start) return;
+      var cur = byProject[p.id];
+      if (!cur) { cur = byProject[p.id] = { p: p, role: a.role, effort: a.effort, from: sp.from, to: sp.to, atClose: false }; r.projects.push(cur); }
+      else {
+        if (a.role === "lead") { cur.role = "lead"; cur.effort = a.effort; }
+        if (!sp.from || (cur.from && sp.from < cur.from)) cur.from = sp.from;
+        if (sp.to > cur.to) cur.to = sp.to;
+      }
+      if (p.status === "complete" && sp.to === p.completedDate) cur.atClose = true;
+    });
+    r.projects.forEach(function (x) {
+      if (x.role === "lead") r.led++; else r.contributed++;
+      if (x.atClose && x.p.completedDate >= start && x.p.completedDate <= asOf) r.closedOut.push(x);
+    });
+    r.projects.sort(function (a, b) { return (a.role === b.role) ? a.p.name.localeCompare(b.p.name) : (a.role === "lead" ? -1 : 1); });
+    data.workItems.forEach(function (w) {
+      if (!ownedDuring(w, id, start, asOf)) return;
+      var t = workTypeKey(w), stop = carriedUntil(w);
+      r.carried.push(w); r.types[t].carried++;
+      if (w.openedDate && w.openedDate >= start && w.openedDate <= asOf) r.opened++;
+      if (!onDuring(w.ownerHistory || [], w, id, start, asOf)) r.helpedOnly++;
+      var done = w.status === "done" && w.completedDate;
+      if (done && w.completedDate >= start && w.completedDate <= asOf && ownedDuring(w, id, w.completedDate, w.completedDate)) {
+        r.completed.push(w); r.types[t].completed++;
+        var od = parseISODate(w.openedDate), cd = parseISODate(w.completedDate);
+        if (od && cd && cd >= od) r.closeDays.push(dayDiff(od, cd));
+      }
+      // Handed on: an owner entry of theirs that closed inside the period, for a reason
+      // other than the item being finished.
+      var h = w.ownerHistory || [];
+      for (var i = 0; i < h.length; i++) {
+        var e = h[i];
+        if (e.managerId !== id || !e.to || e.to < start || e.to > asOf) continue;
+        if (done && w.completedDate <= e.to) continue;
+        var next = h[i + 1];
+        r.handedOff.push({ w: w, date: e.to, to: next ? next.managerId : null });
+        break;
+      }
+      if (ownedDuring(w, id, asOf, asOf) && (stop > asOf || (!w.archived && w.status !== "done"))) {
+        r.openAtEnd++;
+        var o = parseISODate(w.openedDate);
+        if (o && dayDiff(o, parseISODate(asOf)) >= 14) r.agedAtEnd++;
+      }
+    });
+    r.completed.sort(function (a, b) { return a.completedDate < b.completedDate ? -1 : a.completedDate > b.completedDate ? 1 : 0; });
+    return r;
+  }
+  // Team-wide figures for a period: each manager's, plus unique work items (backlog
+  // included) opened and finished, and projects closed out.
+  function teamPeriod(start, end) {
+    var today = todayISO(), asOf = (end > today) ? today : end;
+    var rows = data.managers.map(function (m) { return { m: m, r: managerPeriod(m.id, start, end) }; }).filter(function (x) {
+      return x.m.active || x.r.carried.length || x.r.projects.length;
+    });
+    var t = { rows: rows, opened: 0, completed: 0, closeDays: [], types: {}, closedOut: [], escalations: 0, avg: null };
+    WORK_TYPES.forEach(function (k) { t.types[k] = { opened: 0, completed: 0 }; });
+    if (start > asOf) return t;
+    data.workItems.forEach(function (w) {
+      var k = workTypeKey(w);
+      if (w.openedDate && w.openedDate >= start && w.openedDate <= asOf) { t.opened++; t.types[k].opened++; }
+      if (w.status === "done" && w.completedDate && w.completedDate >= start && w.completedDate <= asOf) {
+        t.completed++; t.types[k].completed++;
+        var od = parseISODate(w.openedDate), cd = parseISODate(w.completedDate);
+        if (od && cd && cd >= od) t.closeDays.push(dayDiff(od, cd));
+      }
+    });
+    data.projects.forEach(function (p) {
+      if (!p.archived && p.status === "complete" && p.completedDate && p.completedDate >= start && p.completedDate <= asOf) t.closedOut.push(p);
+    });
+    var sum = 0, n = 0;
+    rows.forEach(function (x) { if (x.m.active && x.r.load.avg != null) { sum += x.r.load.avg; n++; } });
+    t.avg = n ? sum / n : null;
+    return t;
+  }
+  function reviewLoadText(v) { return (v == null) ? "—" : round1(v) + " (" + bandFor(v).label + ")"; }
+  function num1(v) { return (v == null) ? "—" : String(round1(v)); }
+  function pct(n, d) { return d ? Math.round(n / d * 100) + "%" : "—"; }
+
+  // ---- Period review: screen ----
+  function fillReviewSelects() {
+    var who = [{ value: "", label: "Whole team" }].concat(managerOpts(false));
+    fillSelectOpts(revWho, who, true);
+    var keep = revPeriod.value;
+    fillSelectOpts(revPeriod, reviewPeriods().map(function (p) { return { value: p.value, label: p.label }; }), false);
+    revPeriod.value = keep || "q0";
+    if (!revPeriod.value) revPeriod.value = "q0";
+    var custom = revPeriod.value === "custom";
+    revFromWrap.hidden = !custom; revToWrap.hidden = !custom;
+    if (custom && !revFrom.value && !revTo.value) {
+      var q = reviewPeriods()[0]; revFrom.value = q.start; revTo.value = todayISO();
+    }
+  }
+  function renderReview() {
+    fillReviewSelects();
+    clear(reviewBody);
+    var per = selectedPeriod();
+    if (!per) { reviewBody.appendChild(elem("div", "d-empty", "Pick a start and an end date.")); return; }
+    var b = periodBounds(per);
+    if (b.days < 1) { reviewBody.appendChild(elem("div", "d-empty", "That period hasn't started yet.")); return; }
+    if (revWho.value) renderManagerReview(revWho.value, per, b);
+    else renderTeamReview(per, b);
+  }
+  function revStat(k, v, prev, sub) {
+    var s = elem("div", "stat"), vv = elem("div", "v", v);
+    if (sub) vv.appendChild(elem("small", null, sub));
+    s.appendChild(vv); s.appendChild(elem("div", "k", k));
+    if (prev != null) s.appendChild(elem("div", "p", prev));
+    return s;
+  }
+  function revHead(title, sub, per, b) {
+    var h = elem("div", "rev-head");
+    h.appendChild(elem("div", "rev-name", title + (sub ? " — " + sub : "")));
+    h.appendChild(elem("div", "rev-when", periodLine(per, b)));
+    return h;
+  }
+  function periodLine(per, b) {
+    return per.name + ": " + fmtDate(b.start) + " – " + fmtDate(b.end) + (b.partial ? " (to date, " + fmtDate(b.asOf) + ")" : "") +
+      " · compared with " + b.prev.label + " (" + fmtDate(b.prev.start) + " – " + fmtDate(b.prev.end) + ")";
+  }
+  function bandBar(load) {
+    var wrap = elem("div", "rev-bands"), track = elem("div", "track"), legend = elem("div", "legend");
+    normalizedBands().forEach(function (bd) {
+      var n = load.bandDays[bd.label] || 0;
+      if (n && load.known) {
+        var seg = elem("div", "seg"); seg.style.width = (n / load.known * 100) + "%"; seg.style.background = HEAT_VAR[bd.heat];
+        seg.title = bd.label + ": " + n + " day" + (n === 1 ? "" : "s"); track.appendChild(seg);
+      }
+      var sp = elem("span"), i = elem("i"); i.style.background = HEAT_VAR[bd.heat];
+      sp.appendChild(i); sp.appendChild(elem("span", null, bd.label + " " + n + "d (" + pct(n, load.known) + ")")); legend.appendChild(sp);
+    });
+    wrap.appendChild(track); wrap.appendChild(legend);
+    return wrap;
+  }
+  function revTable(head, rows, numFrom) {
+    var tbl = elem("table"), thead = elem("thead"), hr = elem("tr");
+    head.forEach(function (h, i) { hr.appendChild(elem("th", i >= numFrom ? "num" : null, h)); });
+    thead.appendChild(hr); tbl.appendChild(thead);
+    var tb = elem("tbody");
+    rows.forEach(function (r) {
+      var tr = elem("tr");
+      r.forEach(function (c, i) {
+        var td = elem("td", i >= numFrom ? "num" : null);
+        if (c && c.nodeType) td.appendChild(c); else td.textContent = (c == null) ? "" : String(c);
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    return tbl;
+  }
+  function revList(items) {
+    var ul = elem("ul", "rev-list");
+    items.forEach(function (it) {
+      var li = elem("li"); li.appendChild(elem("span", "when", it.when)); li.appendChild(it.node); ul.appendChild(li);
+    });
+    return ul;
+  }
+  function prevText(word, v) { return "prev " + v + (word ? " " + word : ""); }
+  function workLine(w, id) {
+    var rp = relatedProject(w);
+    return typeLabel(w) + ": " + (w.title || "") + helpingText(w, id) + (rp ? " · " + projectLabel(rp) : "");
+  }
+  function projectSpanText(x) {
+    return (x.from ? fmtDate(x.from) : "start not recorded") + " – " + (x.to === todayISO() && x.p.status !== "complete" ? "now" : fmtDate(x.to));
+  }
+  function renderManagerReview(id, per, b) {
+    var m = findById(data.managers, id); if (!m) return;
+    var r = managerPeriod(id, b.start, b.end), pr = managerPeriod(id, b.prev.start, b.prev.end), team = teamPeriod(b.start, b.end);
+    reviewBody.appendChild(revHead(m.name, [m.title, m.location, m.active ? null : "archived"].filter(Boolean).join(" · "), per, b));
+
+    var sum = elem("div", "summary");
+    var band = r.load.avg != null ? bandFor(r.load.avg).label : null;
+    sum.appendChild(revStat("Average load", num1(r.load.avg), prevText("", num1(pr.load.avg)) + (team.avg != null ? " · team " + num1(team.avg) : ""), band));
+    sum.appendChild(revStat("Peak load", num1(r.load.peak && r.load.peak.v), r.load.peak ? "on " + fmtDate(r.load.peak.d) : null));
+    sum.appendChild(revStat("Days Heavy or above", String(r.load.heavy), pct(r.load.heavy, r.load.known) + " of the period · " + prevText("", pr.load.heavy)));
+    sum.appendChild(revStat("Work items completed", String(r.completed.length), prevText("", pr.completed.length)));
+    sum.appendChild(revStat("Work items carried", String(r.carried.length), prevText("", pr.carried.length)));
+    sum.appendChild(revStat("Projects", String(r.projects.length), r.led + " led · " + r.contributed + " contributing"));
+    sum.appendChild(revStat("Median days to close", num1(median(r.closeDays)), prevText("", num1(median(pr.closeDays)))));
+    reviewBody.appendChild(sum);
+
+    reviewBody.appendChild(elem("h4", null, "Workload over the period"));
+    var series = loadSeries(m, b.start, b.asOf);
+    if (r.load.known) {
+      reviewBody.appendChild(trendSvg(series, 600, 80, true, "trend"));
+      var tl = elem("div", "d-trend-lab");
+      tl.appendChild(elem("span", null, fmtDate(b.start))); tl.appendChild(elem("span", null, "load = score ÷ capacity"));
+      tl.appendChild(elem("span", null, fmtDate(b.asOf)));
+      reviewBody.appendChild(tl);
+      reviewBody.appendChild(bandBar(r.load));
+    } else reviewBody.appendChild(elem("div", "d-empty", "No workload record for this period."));
+
+    reviewBody.appendChild(elem("h4", null, "Work items by type"));
+    var trows = WORK_TYPES.map(function (t) { return [lab("type", t), r.types[t].carried, r.types[t].completed, pr.types[t].completed]; });
+    trows.push(["Total", r.carried.length, r.completed.length, pr.completed.length]);
+    reviewBody.appendChild(revTable(["Type", "Carried", "Completed", "Completed (prev)"], trows, 1));
+    var notes = [r.opened + " opened in the period", r.helpedOnly + " as a helper on someone else's item",
+                 r.handedOff.length + " handed on", r.openAtEnd + " still open at the end" + (r.agedAtEnd ? " (" + r.agedAtEnd + " open 14+ days)" : "")];
+    reviewBody.appendChild(elem("p", "rev-note", "Of the items carried: " + notes.join(" · ") + "."));
+
+    reviewBody.appendChild(elem("h4", null, "Projects (" + r.led + " led, " + r.contributed + " contributing" +
+      (r.closedOut.length ? ", " + r.closedOut.length + " closed out" : "") + ")"));
+    if (r.projects.length) reviewBody.appendChild(revTable(["Project", "Role", "Effort", "On it", "Status"], r.projects.map(function (x) {
+      return [linkBtn(projectLabel(x.p), function () { goToProject(x.p.id); }), lab("role", x.role), lab("effort", x.effort), projectSpanText(x),
+              lab("pstatus", x.p.status) + (x.p.status === "complete" && x.p.completedDate ? " " + fmtDate(x.p.completedDate) : "")];
+    }), 9));
+    else reviewBody.appendChild(elem("div", "d-empty", "No project roles in this period."));
+
+    reviewBody.appendChild(elem("h4", null, "Completed in the period (" + r.completed.length + ")"));
+    var acc = completedTimeline(r, id).map(function (x) {
+      return { when: fmtDate(x.date), node: linkBtn(x.text, x.go) };
+    });
+    if (acc.length) reviewBody.appendChild(revList(acc)); else reviewBody.appendChild(elem("div", "d-empty", "Nothing completed in this period."));
+
+    if (r.handedOff.length) {
+      reviewBody.appendChild(elem("h4", null, "Handed on (" + r.handedOff.length + ")"));
+      reviewBody.appendChild(revList(r.handedOff.map(function (h) {
+        return { when: fmtDate(h.date), node: linkBtn(typeLabel(h.w) + ": " + h.w.title + " → " + (h.to ? managerName(h.to) : "Backlog"), function () { goToWorkItem(h.w.id); }) };
+      })));
+    }
+    reviewBody.appendChild(elem("p", "rev-note", reviewNote(r.load)));
+  }
+  // Projects closed out and work items finished in the period, oldest first.
+  function completedTimeline(r, id) {
+    return r.closedOut.map(function (x) {
+      return { date: x.p.completedDate, text: "Project closed out: " + x.p.name + " — " + lab("role", x.role), go: function () { goToProject(x.p.id); } };
+    }).concat(r.completed.map(function (w) {
+      return { date: w.completedDate, text: workLine(w, id), go: function () { goToWorkItem(w.id); } };
+    })).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+  function reviewNote(load) {
+    var t = "Load is the daily workload score divided by capacity, as on the board, at today's weights. Work items count for " +
+      "everyone who owned or helped on them during the period; completed counts whoever was on the item when it was done.";
+    if (load.estimated) t += " " + load.estimated + " day" + (load.estimated === 1 ? " is" : "s are") +
+      " estimated from the start, end and owner dates in the data, from before daily snapshots began.";
+    if (load.days > load.known) t += " " + (load.days - load.known) + " day" + (load.days - load.known === 1 ? " has" : "s have") + " no record and are left out of the averages.";
+    return t;
+  }
+  function renderTeamReview(per, b) {
+    var t = teamPeriod(b.start, b.end), p = teamPeriod(b.prev.start, b.prev.end);
+    reviewBody.appendChild(revHead("Whole team", null, per, b));
+    var sum = elem("div", "summary");
+    sum.appendChild(revStat("Work items opened", String(t.opened), prevText("", p.opened)));
+    sum.appendChild(revStat("Work items completed", String(t.completed), prevText("", p.completed)));
+    sum.appendChild(revStat("Escalations completed", String(t.types.escalation.completed), prevText("", p.types.escalation.completed)));
+    sum.appendChild(revStat("Median days to close", num1(median(t.closeDays)), prevText("", num1(median(p.closeDays)))));
+    sum.appendChild(revStat("Projects closed out", String(t.closedOut.length), prevText("", p.closedOut.length)));
+    sum.appendChild(revStat("Team average load", num1(t.avg), prevText("", num1(p.avg)), t.avg != null ? bandFor(t.avg).label : null));
+    reviewBody.appendChild(sum);
+
+    reviewBody.appendChild(elem("h4", null, "By manager"));
+    if (!t.rows.length) reviewBody.appendChild(elem("div", "d-empty", "No managers yet."));
+    else reviewBody.appendChild(revTable(["Manager", "Avg load", "Peak", "Days Heavy+", "Projects led", "Contributing", "Items carried", "Completed", "Escalations done", "Handed on", "Open at end"],
+      t.rows.map(function (x) {
+        var r = x.r;
+        return [linkBtn(x.m.name + (x.m.active ? "" : " (archived)"), function () { revWho.value = x.m.id; renderReview(); }),
+                num1(r.load.avg), num1(r.load.peak && r.load.peak.v), r.load.heavy, r.led, r.contributed, r.carried.length,
+                r.completed.length, r.types.escalation.completed, r.handedOff.length, r.openAtEnd];
+      }), 1));
+
+    reviewBody.appendChild(elem("h4", null, "Work items by type"));
+    var rows = WORK_TYPES.map(function (k) { return [lab("type", k), t.types[k].opened, t.types[k].completed, p.types[k].opened, p.types[k].completed]; });
+    rows.push(["Total", t.opened, t.completed, p.opened, p.completed]);
+    reviewBody.appendChild(revTable(["Type", "Opened", "Completed", "Opened (prev)", "Completed (prev)"], rows, 1));
+
+    reviewBody.appendChild(elem("h4", null, "Projects closed out (" + t.closedOut.length + ")"));
+    if (t.closedOut.length) reviewBody.appendChild(revList(t.closedOut.slice().sort(function (a, c) { return a.completedDate < c.completedDate ? -1 : 1; }).map(function (pj) {
+      var leads = data.assignments.filter(function (a) { return a.projectId === pj.id && a.role === "lead"; }).map(function (a) { return managerName(a.managerId); });
+      return { when: fmtDate(pj.completedDate), node: linkBtn(pj.name + (leads.length ? " — led by " + leads.join(", ") : ""), function () { goToProject(pj.id); }) };
+    })));
+    else reviewBody.appendChild(elem("div", "d-empty", "No projects closed out in this period."));
+    reviewBody.appendChild(elem("p", "rev-note", "Team counts are unique work items, the Backlog included; the table counts each item for " +
+      "everyone on it. Pick a manager under Who — or click a name — for their full review. Load averages cover active managers."));
+  }
+
+  // ---- Period review: copy, CSV, print ----
+  function reviewContext() {
+    var per = selectedPeriod(); if (!per) return null;
+    var b = periodBounds(per); if (b.days < 1) return null;
+    return { per: per, b: b, id: revWho.value, m: revWho.value ? findById(data.managers, revWho.value) : null };
+  }
+  function reviewText() {
+    var c = reviewContext(); if (!c) return "";
+    var b = c.b, lines = [];
+    function list(title, items) { lines.push(""); lines.push(title); if (!items.length) lines.push("  (none)"); items.forEach(function (x) { lines.push("  - " + x); }); }
+    if (c.m) {
+      var m = c.m, r = managerPeriod(m.id, b.start, b.end), pr = managerPeriod(m.id, b.prev.start, b.prev.end), team = teamPeriod(b.start, b.end);
+      lines.push("Period review — " + m.name + (m.title ? " (" + m.title + ")" : "") + (m.location ? " — " + m.location : ""));
+      lines.push(periodLine(c.per, b));
+      lines.push("Generated " + new Date().toLocaleString());
+      lines.push(""); lines.push("Workload");
+      lines.push("  Average load: " + reviewLoadText(r.load.avg) + " — previous " + num1(pr.load.avg) + (team.avg != null ? ", team average " + num1(team.avg) : ""));
+      if (r.load.peak) lines.push("  Peak: " + num1(r.load.peak.v) + " on " + fmtDate(r.load.peak.d) + " (" + bandFor(r.load.peak.v).label + ")");
+      lines.push("  Days by band: " + normalizedBands().map(function (bd) { return bd.label + " " + (r.load.bandDays[bd.label] || 0); }).join(" · ") +
+        " (of " + r.load.known + " days on record)");
+      list("Projects (" + r.led + " led, " + r.contributed + " contributing, " + r.closedOut.length + " closed out)", r.projects.map(function (x) {
+        return x.p.name + " — " + lab("role", x.role) + " (" + lab("effort", x.effort) + "), " + projectSpanText(x) +
+          (x.p.status === "complete" ? ", closed out " + fmtDate(x.p.completedDate) : "");
+      }));
+      lines.push(""); lines.push("Work items: " + r.carried.length + " carried (previous " + pr.carried.length + "), " + r.completed.length +
+        " completed (previous " + pr.completed.length + "), " + r.opened + " opened, " + r.helpedOnly + " as a helper, " + r.handedOff.length +
+        " handed on, " + r.openAtEnd + " open at the end" + (r.agedAtEnd ? " (" + r.agedAtEnd + " open 14+ days)" : ""));
+      lines.push("  Median days to close: " + num1(median(r.closeDays)) + " (previous " + num1(median(pr.closeDays)) + ")");
+      lines.push("  By type (carried / completed): " + WORK_TYPES.map(function (t) { return lab("type", t) + " " + r.types[t].carried + " / " + r.types[t].completed; }).join(" · "));
+      list("Completed in the period", completedTimeline(r, m.id).map(function (x) { return fmtDate(x.date) + "  " + x.text; }));
+      if (r.handedOff.length) list("Handed on", r.handedOff.map(function (h) { return fmtDate(h.date) + "  " + typeLabel(h.w) + ": " + h.w.title + " → " + (h.to ? managerName(h.to) : "Backlog"); }));
+      lines.push(""); lines.push(reviewNote(r.load));
+    } else {
+      var t = teamPeriod(b.start, b.end), p = teamPeriod(b.prev.start, b.prev.end);
+      lines.push("Period review — whole team"); lines.push(periodLine(c.per, b)); lines.push("Generated " + new Date().toLocaleString());
+      lines.push("");
+      lines.push("Work items opened: " + t.opened + " (previous " + p.opened + ")");
+      lines.push("Work items completed: " + t.completed + " (previous " + p.completed + ")");
+      lines.push("Escalations completed: " + t.types.escalation.completed + " (previous " + p.types.escalation.completed + ")");
+      lines.push("Median days to close: " + num1(median(t.closeDays)) + " (previous " + num1(median(p.closeDays)) + ")");
+      lines.push("Projects closed out: " + t.closedOut.length + " (previous " + p.closedOut.length + ")");
+      lines.push("Team average load: " + reviewLoadText(t.avg) + " (previous " + num1(p.avg) + ")");
+      list("By manager (avg load · peak · days Heavy+ · projects led / contributing · items carried / completed)", t.rows.map(function (x) {
+        var r = x.r;
+        return x.m.name + ": " + num1(r.load.avg) + " · " + num1(r.load.peak && r.load.peak.v) + " · " + r.load.heavy + " · " + r.led + " / " + r.contributed +
+          " · " + r.carried.length + " / " + r.completed.length;
+      }));
+      list("Projects closed out", t.closedOut.map(function (pj) { return fmtDate(pj.completedDate) + "  " + pj.name; }));
+    }
+    return lines.join("\n") + "\n";
+  }
+  function reviewCsvRows() {
+    var c = reviewContext(); if (!c) return null;
+    var b = c.b, rows = [["Period", c.per.name, b.start, b.asOf], ["Compared with", b.prev.label, b.prev.start, b.prev.end]];
+    if (c.m) {
+      var m = c.m, r = managerPeriod(m.id, b.start, b.end), pr = managerPeriod(m.id, b.prev.start, b.prev.end);
+      rows.unshift(["Manager", m.name, m.title || "", m.location || ""]);
+      rows.push([]);
+      rows.push(["Metric", "This period", "Previous period"]);
+      rows.push(["Average load", num1(r.load.avg), num1(pr.load.avg)]);
+      rows.push(["Peak load", num1(r.load.peak && r.load.peak.v), num1(pr.load.peak && pr.load.peak.v)]);
+      normalizedBands().forEach(function (bd) { rows.push(["Days " + bd.label, r.load.bandDays[bd.label] || 0, pr.load.bandDays[bd.label] || 0]); });
+      rows.push(["Days on record", r.load.known, pr.load.known]);
+      rows.push(["Projects led", r.led, pr.led]);
+      rows.push(["Projects contributing", r.contributed, pr.contributed]);
+      rows.push(["Projects closed out", r.closedOut.length, pr.closedOut.length]);
+      rows.push(["Work items carried", r.carried.length, pr.carried.length]);
+      rows.push(["Work items opened", r.opened, pr.opened]);
+      rows.push(["Work items completed", r.completed.length, pr.completed.length]);
+      WORK_TYPES.forEach(function (t) { rows.push([lab("type", t) + " completed", r.types[t].completed, pr.types[t].completed]); });
+      rows.push(["Helped on (not owner)", r.helpedOnly, pr.helpedOnly]);
+      rows.push(["Handed on", r.handedOff.length, pr.handedOff.length]);
+      rows.push(["Open at end", r.openAtEnd, pr.openAtEnd]);
+      rows.push(["Open 14+ days at end", r.agedAtEnd, pr.agedAtEnd]);
+      rows.push(["Median days to close", num1(median(r.closeDays)), num1(median(pr.closeDays))]);
+      rows.push([]);
+      rows.push(["Project", "Role", "Effort", "From", "To", "Status"]);
+      r.projects.forEach(function (x) { rows.push([x.p.name, lab("role", x.role), lab("effort", x.effort), x.from || "", x.to, lab("pstatus", x.p.status)]); });
+      rows.push([]);
+      rows.push(["Completed", "Type", "Title", "Opened", "Days to close", "Related project"]);
+      r.completed.forEach(function (w) {
+        var od = parseISODate(w.openedDate), cd = parseISODate(w.completedDate), rp = relatedProject(w);
+        rows.push([w.completedDate, typeLabel(w), (w.title || "") + helpingText(w, m.id), w.openedDate || "", (od && cd) ? dayDiff(od, cd) : "", rp ? rp.name : ""]);
+      });
+    } else {
+      var t = teamPeriod(b.start, b.end);
+      rows.push([]);
+      rows.push(["Manager", "Avg load", "Peak load", "Days Heavy+", "Projects led", "Contributing", "Items carried", "Completed",
+                 "Escalations done", "Handed on", "Open at end", "Median days to close"]);
+      t.rows.forEach(function (x) {
+        var r = x.r;
+        rows.push([x.m.name + (x.m.active ? "" : " (archived)"), num1(r.load.avg), num1(r.load.peak && r.load.peak.v), r.load.heavy, r.led, r.contributed,
+                   r.carried.length, r.completed.length, r.types.escalation.completed, r.handedOff.length, r.openAtEnd, num1(median(r.closeDays))]);
+      });
+      rows.push([]);
+      rows.push(["Type", "Opened", "Completed"]);
+      WORK_TYPES.forEach(function (k) { rows.push([lab("type", k), t.types[k].opened, t.types[k].completed]); });
+      rows.push(["Total", t.opened, t.completed]);
+    }
+    return rows;
+  }
+  function reviewFileBase() {
+    var c = reviewContext();
+    return "heimdall-review-" + (c && c.m ? slug(c.m.name) : "team") + "-" + slug(c ? c.per.name : "period");
+  }
+  async function copyReview() {
+    var text = reviewText(); if (!text) { notice("Pick a period first.", "info"); return; }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text); else fallbackCopy(text); notice("Review copied to the clipboard.", "ok"); }
+    catch (e) { fallbackCopy(text); notice("Review copied.", "ok"); }
+  }
+  function downloadReviewCsv() {
+    var rows = reviewCsvRows(); if (!rows) { notice("Pick a period first.", "info"); return; }
+    downloadCsv(reviewFileBase() + ".csv", rows);
+  }
+  function printReview() {
+    document.body.classList.add("print-review");
+    window.print();
+    document.body.classList.remove("print-review");
+  }
 
   // ---- CSV export of the report ----------------------------------------
   // One row per period at the chosen grouping, oldest first, every period (not just
@@ -3424,6 +3997,10 @@
   tlSort.addEventListener("change", renderTimeline);
   repGran.addEventListener("change", renderReports);
   btnReportCsv.addEventListener("click", downloadReportCsv);
+  [revWho, revPeriod, revFrom, revTo].forEach(function (s) { s.addEventListener("change", renderReview); });
+  el("btnReviewCopy").addEventListener("click", copyReview);
+  el("btnReviewCsv").addEventListener("click", downloadReviewCsv);
+  el("btnReviewPrint").addEventListener("click", printReview);
   btnSaveSettings.addEventListener("click", saveSettings);
   function currentTheme() { var t = document.documentElement.getAttribute("data-theme"); return (t === "light" || t === "dark") ? t : "system"; }
   themeSel.value = currentTheme();

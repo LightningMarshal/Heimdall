@@ -1,13 +1,13 @@
 # Project Context: Heimdall
-_Last updated: 2026-10-29_
+_Last updated: 2026-12-14_
 _This file changes rarely. If the stack or architecture shifts significantly, re-run /first-principles._
 
 ## Stack
 Vanilla JS, HTML, and CSS — no framework, no build step, no runtime package manager,
 no runtime dependencies of any kind (npm is used only for the dev-time test suite). The entire application is one file,
-`heimdall.html` (~3,240 lines: inlined `<style>` + a single IIFE `<script>`
+`heimdall.html` (~4,100 lines: inlined `<style>` + a single IIFE `<script>`
 using ES5-style `function` expressions, not classes/modules). Currently at
-`APP_VERSION = "0.16.0"`. Double-clicking the file runs it — there is no
+`APP_VERSION = "0.17.0"`. Double-clicking the file runs it — there is no
 `npm install`, no dev server, no compiler.
 
 ## Deployment
@@ -108,6 +108,14 @@ No server, no port, no Electron wrapper.
   work-item archive path since 0.15.0, cleared on restore / reopen), else —
   for older rows — the last archive in `changes[]`, the roll-off, due, or
   opened date; for open items, today.
+- **Period review** (issue #15) — Reports → *Period review*: `managerPeriod(id,
+  start, end)` and `teamPeriod(start, end)` compute everything for a date range,
+  clipped to today; `reviewPeriods()` / `periodBounds()` pick the range and its
+  comparison (a running period is compared with the same number of days of the
+  previous one). Load comes from `loadSeries(m, start, end)` — `trendSeries` is now a
+  wrapper over it — and assignment ranges from `assignmentSpan(a, p)`, shared with
+  `carriedSpans`. Nothing is stored; copy / CSV / print are generated from the same
+  functions as the screen.
 - **Orphaned work** — an open work item whose owner is archived. It is off the
   board and not in the Backlog, so Needs attention lists it ("Owner archived")
   until it is reassigned.
